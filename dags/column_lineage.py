@@ -5,6 +5,7 @@ dbt compile로 Gold 컴파일 SQL을 만든 뒤 lineage.extract가 Silver SQL(sp
 import pendulum
 from airflow.sdk import DAG
 
+from alerting import notify_failure
 from jobs import job
 
 with DAG(
@@ -13,7 +14,7 @@ with DAG(
     start_date=pendulum.datetime(2026, 11, 17, tz="UTC"),
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 0},
+    default_args={"retries": 0, "on_failure_callback": notify_failure},  # 결정 40
     tags=["lineage"],
 ):
     job("dbt_compile", "python -m warehouse.dbt_build compile", mem="4g") >> job("extract_lineage", "python -m lineage.extract", mem="4g")

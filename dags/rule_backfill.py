@@ -8,6 +8,7 @@ Silver SQL은 한 태스크 안에서 차례로 돈다. 피처 -> 근거 순서�
 import pendulum
 from airflow.sdk import DAG, Param
 
+from alerting import notify_failure
 from jobs import SILVER_WRITE, job
 
 SCOPE = "ti.xcom_pull(task_ids='lineage_impact').split('|')"
@@ -21,7 +22,7 @@ with DAG(
     max_active_runs=1,
     params={"change": Param("sql/evidence/lockstep_ratio/v3.sql", type="string", description="바뀐(새 버전) SQL 파일"),
             "days": Param("2024-07-15 2024-07-16 2024-07-17 2024-07-18 2024-07-19 2024-07-20 2024-07-21", type="string")},
-    default_args={"retries": 0},
+    default_args={"retries": 0, "on_failure_callback": notify_failure},  # 결정 40
     tags=["build"],
 ):
     impact = job("lineage_impact", "python -m lineage.impact --change {{ params.change }}", mem="2g")

@@ -19,10 +19,13 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
     # DockerOperator가 bot-job에 붙일 레포의 호스트 경로. 바인드 마운트는 호스트 Docker 기준이다
     HOST_PROJECT_DIR: ${HOST_PROJECT_DIR:?set HOST_PROJECT_DIR in .env}
+    # 실패 알림을 슬랙으로도 보낼 웹훅 주소. .env에 없으면 비어 있고 logs/alerts.log에만 남는다 (dags/alerting.py, 결정 40)
+    SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
   volumes:
     - ./dags:/opt/airflow/dags
     - ./rules:/opt/airflow/rules:ro  # bot_build가 근거 목록과 버전을 registry에서 읽는다
     - airflow_logs:/opt/airflow/logs
+    - ./logs:/opt/project/logs  # 실패 알림 logs/alerts.log (dags/alerting.py, 결정 40)
   depends_on:
     airflow-db:
       condition: service_healthy

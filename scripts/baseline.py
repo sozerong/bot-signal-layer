@@ -21,7 +21,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DAYS = [f"2024-07-{d}" for d in range(15, 22)]
+DAYS = [f"2024-07-{d}" for d in range(15, 22)]  # 지금 숫자의 기준 7일. 매일 받는 최신 날은 기준값에 넣지 않는다 (결정 41)
+IN_DAYS = ", ".join(f"'{d}'" for d in DAYS)
 
 
 def silver():
@@ -34,15 +35,16 @@ def silver():
     man = {}
     for f in Path(os.environ.get("BOT_BRONZE", ROOT / "raw")).glob("dt=*/hour=*/_manifest.json"):
         m = json.loads(f.read_text(encoding="utf-8"))
-        if m["status"] == "ok":
+        if m["status"] == "ok" and m["hour"][:10] in DAYS:  # 기준값은 2024 7일만 (매일 받는 최신 날이 섞이지 않게, 결정 41)
             man[m["hour"][:10]] = man.get(m["hour"][:10], 0) + m["lines"]
     out = {"manifest_lines": dict(sorted(man.items())), "digest": {}, "evidence_hits": {}}
     for d in DAYS:
         for t in ("bot.silver.events", "bot.silver.entity_features", "bot.silver.evidence"):
             n, h = one(spark, t, d)
             out["digest"][f"{t}|{d}"] = {"rows": n, "hash": str(h)}
-    for r in spark.sql("""SELECT evidence_id, rule_version, entity_type, CAST(window_end AS STRING) d, count_if(hit) n
-                          FROM bot.silver.evidence GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4""").collect():
+    for r in spark.sql(f"""SELECT evidence_id, rule_version, entity_type, CAST(window_end AS STRING) d, count_if(hit) n
+                          FROM bot.silver.evidence WHERE CAST(window_end AS STRING) IN ({IN_DAYS})
+                          GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4""").collect():
         out["evidence_hits"][f"{r.evidence_id}|{r.rule_version}|{r.entity_type}|{r.d}"] = r.n
     spark.stop()
     return out
@@ -52,23 +54,27 @@ def gold():
     import duckdb
 
     con = duckdb.connect(str(ROOT / "warehouse_local" / "gold.duckdb"), read_only=True)
-    q = lambda sql: con.sql(sql.replace("{s}", "main")).fetchall()  # noqa: E731  {s} = 스키마(BigQuery에서는 데이터셋)
+    q = lambda sql: con.sql(sql.replace("{s}", "main").replace("{days}", IN_DAYS)).fetchall()  # noqa: E731  {s} = 스키마(BigQuery에서는 데이터셋)
     out = {"real_user": {}, "fake_star_repo": {}, "evaluation": {}}
     for d, *v in q("""select cast(event_date as varchar),
                              count(distinct case when is_real_lenient then actor_key end), sum(case when is_real_lenient then 1 else 0 end),
                              count(distinct case when is_real_balanced then actor_key end), sum(case when is_real_balanced then 1 else 0 end),
                              count(distinct case when is_real_strict then actor_key end), sum(case when is_real_strict then 1 else 0 end),
                              count(*)
-                      from {s}.real_user_events group by 1 order by 1"""):
+                      from {s}.real_user_events where cast(event_date as varchar) in ({days}) group by 1 order by 1"""):
         out["real_user"][d] = dict(zip(["lenient_accounts", "lenient_events", "balanced_accounts", "balanced_events",
                                         "strict_accounts", "strict_events", "all_events"], map(int, v)))
-    for d, n in q("select cast(event_date as varchar), count(*) from {s}.fake_star_repo group by 1 order by 1"):
+    for d, n in q("select cast(event_date as varchar), count(*) from {s}.fake_star_repo where cast(event_date as varchar) in ({days}) group by 1 order by 1"):
         out["fake_star_repo"][d] = n
     keys = [k for (k,) in q("select repo_key from {s}.fake_star_repo where event_date = date '2024-07-15' order by repo_key")]
     out["fake_star_repo_0715_sha256"] = hashlib.sha256("\n".join(keys).encode()).hexdigest()
     for ev, ver, w, *v in q("""select evidence_id, rule_version, coalesce(cast(window_end as varchar), 'all'),
                                       n_hit, n_hit_with_truth, n_hit_positive, n_control_with_truth, n_control_positive
-                               from {s}.evaluation order by 1, 2, 3"""):
+                               from {s}.evaluation
+                               where cast(window_end as varchar) in ({days})
+                                  -- 전체 행은 7일 안에 구간 행이 있는 근거만 (웹 근거의 2018 구간 전체 행이 섞이지 않게)
+                                  or (window_end is null and evidence_id in (select evidence_id from {s}.evaluation where cast(window_end as varchar) in ({days})))
+                               order by 1, 2, 3"""):
         out["evaluation"][f"{ev}|{ver}|{w}"] = dict(zip(["n_hit", "hit_truth", "hit_pos", "control_truth", "control_pos"], v))
     return out
 

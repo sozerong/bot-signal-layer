@@ -11,6 +11,9 @@ with ev as (
 n as (
   select evidence_id, rule_version, window_end, count(*) filter (where hit) as n_hit
   from ev
+  -- 정답이 있는 구간만 센다. 정답이 아직 없는 날(매일 받는 최신 날, 결정 41)의 판정이 전체 행의 n_hit에 섞이면
+  -- "전체 행 = 구간별 행의 합"(결정 14)이 깨진다. 구간별 행은 아래 p와 이어지므로 원래 정답 있는 구간만 나온다
+  where window_end in (select distinct window_end from {{ ref('eval_pairs') }})
   group by grouping sets ((evidence_id, rule_version, window_end), (evidence_id, rule_version))
 ),
 p as (

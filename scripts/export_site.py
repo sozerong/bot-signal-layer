@@ -21,6 +21,7 @@ from pathlib import Path
 import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE_DAYS = ("2024-07-15", "2024-07-21")  # 화면이 그리는 날짜 범위 (결정 41)
 
 # 파일 이름 -> (한 행의 뜻, SQL). 표 이름은 dbt가 main 스키마에 만든 이름 그대로다.
 EXPORTS = {
@@ -243,8 +244,14 @@ def main():
             continue
         # 화면은 GitHub 원천만 그린다 (날짜 고르기와 차트가 원천을 가르지 않는다). 웹 원천(auth_lib, 결정 26)은 Gold와 CSV 묶음 밖에서 본다
         # ponytail: 원천 칸이 있는 표만 거른다. 화면에 원천 고르기를 붙이면 이 줄을 지운다
-        has_source = "source" in {c[0] for c in con.execute(f"describe select * from ({sql})").fetchall()}
-        sql = f"select * from ({sql}) where source = 'gh'" if has_source else sql
+        names = {c[0] for c in con.execute(f"describe select * from ({sql})").fetchall()}
+        sql = f"select * from ({sql}) where source = 'gh'" if "source" in names else sql
+        # 화면은 지금 숫자의 기준 7일만 그린다. 매일 받는 최신 날(결정 41)은 Gold에는 쌓이지만 화면에 섞지 않는다
+        # ponytail: 날짜 칸 이름 두 개(event_date, window_end)로만 거른다. 화면에 날짜 범위 고르기를 붙이면 이 줄을 바꾼다
+        if "event_date" in names:
+            sql = f"select * from ({sql}) where event_date between date '{SITE_DAYS[0]}' and date '{SITE_DAYS[1]}'"
+        elif "window_end" in names:
+            sql = f"select * from ({sql}) where window_end is null or window_end between date '{SITE_DAYS[0]}' and date '{SITE_DAYS[1]}'"
         con.execute(f"copy ({sql}) to '{path.as_posix()}' (format parquet, compression zstd)")
         # 엑셀 "웹에서", 구글 시트 IMPORTDATA용 정적 CSV (UTF-8, BOM 없음: 기계가 읽는 주소. 사람이 받는 CSV는 화면이 BOM을 붙인다)
         con.execute(f"copy (select * from '{path.as_posix()}') to '{csv_path.as_posix()}' (header, delimiter ',')")

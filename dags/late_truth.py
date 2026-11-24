@@ -8,6 +8,7 @@ dbt는 truth가 바뀐 곳부터만 다시 만든다: stg_truth+ (eval_pairs, ev
 import pendulum
 from airflow.sdk import DAG, Param
 
+from alerting import notify_failure
 from jobs import SILVER_WRITE, job
 
 with DAG(
@@ -18,7 +19,7 @@ with DAG(
     max_active_runs=1,
     params={"days": Param("2024-07-15 2024-07-16 2024-07-17 2024-07-18 2024-07-19 2024-07-20 2024-07-21", type="string",
                           description="생존 확인할 판정 구간(window_end)들")},
-    default_args={"retries": 0},
+    default_args={"retries": 0, "on_failure_callback": notify_failure},  # 결정 40
     tags=["truth"],
 ):
     alive = job("repo_alive", "for d in {{ params.days }}; do python -m truth.repo_alive --window-end $d --only-missing; done", mem="4g")

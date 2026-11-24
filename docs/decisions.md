@@ -420,3 +420,25 @@ engine_selection.md E8 A, E9 A.
 - 이유 2: ruleset_release는 공개 표다(화면, csv/ruleset_release.csv 고정 주소). note를 읽는 쿼리나 시트가 깨진다. D6 검사도 사유 없는 빠짐으로 실패시킨다. 〔근거: 코드: scripts/export_site.py removed_columns. tests/test_site_meta.py〕
 - 이유 3: 시드는 규칙 묶음 id 해시에 들지 않아 컬럼을 더해도 id(841ebd6f310f)가 그대로다. 〔근거: 코드: warehouse/dbt_build.py ruleset_parts 63 ~ 77행. 실행: 내보내기의 빌드 묶음 = 공개 묶음 검사 통과〕
 - 잃는 것: 컬럼 이름 note가 내용(엔지니어용 기록)을 덜 드러낸다. 컬럼 사전의 한글 이름 "자세한 기록"으로 보완한다. 〔근거: gold.yml seeds ruleset_release note〕
+
+## 결정 40. 실패 알림은 서울 동네 찾기의 notify_failure만 옮기고, 재시도는 받기(ingest_gh)만 3번 10분 간격으로 늘린다 [확정] (2026-11-24, bot_handoff_prep_2026-11-24.md 2절) 〔근거: 사용자 2026-11-24 "추천대로"〕
+
+- 고른 것 1 (알림, 선택지 가): `dags/alerting.py`에 실패 알림 함수 하나를 두고 DAG 5개(ingest_gh, bot_build, late_truth, rule_backfill, column_lineage)의 `on_failure_callback`으로 건다. 재시도까지 모두 실패하면 `logs/alerts.log`에 JSON 한 줄, `SLACK_WEBHOOK_URL`이 있으면 슬랙에도 보낸다. 〔근거: 코드: dags/alerting.py, dags/*.py default_args, docker-compose.yml SLACK_WEBHOOK_URL과 ./logs 붙임〕
+- 고른 것 2 (재시도, 선택지 가): ingest_gh만 1번에서 3번으로, 간격 10분. Spark와 dbt 작업은 0번 그대로이고, 근거 계산 다섯 개의 1번(F-7 쓴 뒤 확인용)도 그대로다. 〔근거: 코드: dags/ingest_gh.py default_args, dags/bot_build.py 58행〕
+- 이유 1: 알림 코드는 서울 동네 찾기에서 DAG 5개가 이미 쓰는 것이라 다시 쓰지 않는다. 그곳의 운영 표 기록(ops.failure_log), 에이전트 신호, 빌드 요약은 GH에 운영 DB가 없어 뺐다. 〔근거: 코드: new_proj/dags/alerting.py notify_failure, agent_triage.py 외 4개 DAG 22행 부근〕
+- 이유 2: 받기 실패는 대개 일시적이고(네트워크, 429), 다 받은 파티션은 건너뛰어 다시 돌아도 안전하다. 〔근거: guarantees.md 수집 멱등(M-2). 코드: ingest.py is_done〕
+- 이유 3: Spark 실패는 대개 같은 원인이 반복되고(메모리, 코드), load_events는 `load_audit` 표에 붙여 쓰기라 다시 돌면 같은 날 기록이 한 줄 더 생긴다. 이 표를 읽는 쪽이 날짜마다 마지막 줄만 보는지 확인하기 전에는 Spark 재시도를 늘리지 않는다. 〔근거: 코드: spark_jobs/load_events.py 117행 append. 확인 필요: load_audit을 읽는 쿼리〕
+- 알아 둘 것: 원천에 아직 없는 시간 파일(HTTP 404)은 실패가 아니라 `missing`으로 끝나 작업이 성공한다. 재시도는 이 경우를 다시 묻지 않는다. 다음 실행 때 다시 확인한다. 〔근거: 코드: ingest.py fetch_hour 108 ~ 109행, _missing〕
+- 잃는 것: 슬랙 주소가 없으면 알림이 파일에만 남아 사람이 열어 봐야 한다. 지금 GH `.env`에는 `SLACK_WEBHOOK_URL`이 없다. 〔근거: 실행: .env에서 키 유무만 셈(값은 보지 않음) 2026-11-24〕
+
+## 결정 41. 2024-07 7일은 숫자의 기준으로 그대로 두고, 매일 03:00 UTC에 전날 GH Archive를 받아 정기 실행을 시작한다 (선택지 가) [확정] (2026-11-24, bot_handoff_prep_2026-11-24.md 3절) 〔근거: 사용자 2026-11-24 "가. 매일 어제 치"〕
+
+- 고른 것: `ingest_gh`를 2024-07-15 ~ 21 catchup에서 "매일 03:00 UTC, 전날"로 바꿨다. catchup은 끄고 놓친 날은 실행 기록에 누락으로 남긴다. 손으로 채울 때는 params.day로 날짜를 준다. 〔근거: 코드: dags/ingest_gh.py〕
+- 같이 바꾼 것 1: 기준값(`scripts/baseline.py`)과 화면 내보내기(`scripts/export_site.py`)를 2024-07-15 ~ 21로 묶었다. 둘 다 날짜를 거르지 않아 새 날이 들어오면 기준값 비교가 "다름"을 내고 화면에 섞인다. 〔근거: 코드: baseline.py DAYS, IN_DAYS. export_site.py SITE_DAYS〕
+- 같이 바꾼 것 2: `evaluation`의 전체 행이 정답 있는 구간만 더하게 했다. 정답이 없는 새 날의 판정 수가 섞이면 "전체 행 = 구간별 행의 합"(결정 14)이 깨진다. 이 모델은 규칙 묶음 id 해시에 들지 않아 공개 묶음 id는 그대로다. 〔근거: 코드: warehouse/dbt/models/gold/evaluation.sql n CTE. warehouse/dbt_build.py 52행 VERDICT_MODELS〕
+- 같이 바꾼 것 3: 실행 기록. `run_log` DAG가 매일 23:00 UTC에 `scripts/run_log.py`로 `logs/run_log.csv`에 한 줄(받은 줄 수, 시간 ok·missing, Gold 이벤트 수, 빌드 수와 dbt 결과, 실패·재시도·복구 수)을 적는다. 재시도는 `on_retry_callback`이 `logs/retries.log`에 남긴다. 〔근거: 코드: dags/run_log.py, scripts/run_log.py, dags/alerting.py log_retry. 시험: tests/test_run_log.py〕
+- 이유 1: 실행 기록의 목적은 운영 증거라 실제 시간에 도는 원천이 맞다. 판정 숫자(92.1%, 217개, 공개 묶음)는 어느 쪽이든 2024-07에서 온다. 〔근거: 판단. README "GitHub 7일(2024-07-15 ~ 21)에서 잰 숫자"〕
+- 이유 2: 최신 7일로 바꾸는 나는 star가 2024년의 약 1/45라 가짜 star 판정이 뜻을 잃는다. 2024를 하루씩 이어 받는 라는 실제 시간이 아니다. 〔근거: 측정: M-49〕
+- 잃는 것: 최신 날은 star가 적어 판정이 거의 없고, 정답(삭제)이 아직 없어 채점할 수 없다. PC와 Docker가 켜져 있어야 돈다. 〔근거: 측정: M-49. CLAUDE.md 5절 로컬〕
+- 알아 둘 것: `daily_rows_vs_median`은 직전 7일과만 견주므로 2024-07에서 2026-11로 넘어가는 줄어듦은 잡지 못한다. 〔근거: 코드: warehouse/dbt/tests/daily_rows_vs_median.sql 3행〕
+- 대신 `type_share_shift`는 직전에 적재된 날(07-21)과 견줘 첫 정기 실행(11-23)에서 종류 6개의 비율 변화를 잡았다(Watch 4.78% → 2.10% 등, 경고). 〔근거: 측정: M-50. 코드: type_share_shift.sql lag(share) over (order by event_date)〕

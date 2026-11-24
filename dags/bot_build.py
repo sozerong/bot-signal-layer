@@ -11,6 +11,7 @@ import yaml
 from airflow.sdk import DAG, Param, task
 
 from assets import RAW_GH
+from alerting import log_retry, notify_failure
 from jobs import SILVER_WRITE, job
 
 # 근거 목록, 지금 규칙 버전, 저장소 피처 버전은 rules/registry.yml 한 곳에서 읽는다 (결정 9의 "잃는 것", 지시서 H4-2).
@@ -36,7 +37,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     params={"days": Param("", type="string", description="손으로 돌릴 때 날짜들 (예: 2024-07-15 2024-07-16)")},
-    default_args={"retries": 0},
+    default_args={"retries": 0, "on_failure_callback": notify_failure, "on_retry_callback": log_retry},  # 결정 40, 41
     tags=["build"],
 ):
     @task
