@@ -442,3 +442,13 @@ engine_selection.md E8 A, E9 A.
 - 잃는 것: 최신 날은 star가 적어 판정이 거의 없고, 정답(삭제)이 아직 없어 채점할 수 없다. PC와 Docker가 켜져 있어야 돈다. 〔근거: 측정: M-49. CLAUDE.md 5절 로컬〕
 - 알아 둘 것: `daily_rows_vs_median`은 직전 7일과만 견주므로 2024-07에서 2026-11로 넘어가는 줄어듦은 잡지 못한다. 〔근거: 코드: warehouse/dbt/tests/daily_rows_vs_median.sql 3행〕
 - 대신 `type_share_shift`는 직전에 적재된 날(07-21)과 견줘 첫 정기 실행(11-23)에서 종류 6개의 비율 변화를 잡았다(Watch 4.78% → 2.10% 등, 경고). 〔근거: 측정: M-50. 코드: type_share_shift.sql lag(share) over (order by event_date)〕
+
+## 결정 42. 지표별 기본 정책을 규칙 제안 그대로 사람이 확정한다 (선택지 A) [확정] (2026-11-27, talk_points.md P1 06의 [결정 필요]) 〔근거: 사용자 2026-11-27 "추천대로 5개 진행해줘"(1A)〕
+
+- 고른 것: `seeds/metric_policy.csv`의 GH 지표 4줄(활동 계정 lenient, 이벤트 lenient, 계정당 이벤트 balanced, star 상위 100 balanced)을 그대로 확정하고, 이유 칸의 "규칙 제안 그대로(사람 확인 전, …)"를 "2026-11-27 사람 확정(규칙 제안과 같음, 잣대 balanced, 결정 42)"으로 바꿨다. 정책 값은 하나도 바뀌지 않았다. 〔근거: 코드: warehouse/dbt/seeds/metric_policy.csv. git diff 4줄〕
+- 선택지: A 제안 그대로 확정 / B 일부를 다른 잣대로 바꿔 확정 / C 확정하지 않고 서류를 "규칙이 제안"으로 바꿈. 〔근거: 2026-11-26 대화의 선택지 표〕
+- 이유 1: 결정 24가 정한 절차(규칙이 `metric_policy_proposal`로 제안하고 사람이 시드에 옮긴다)의 마지막 단계가 빠져 있었다. 제안과 다르게 정할 새 근거는 없다. 〔근거: 결정 24 metric_policy 줄. 판단〕
+- 이유 2: 확정해야 서류에 "지표마다 기본 정책을 지정"을 쓸 수 있다. 〔근거: docs/talk_points.md P1 서류에 옮기면〕
+- 남긴 단서: star 상위 100의 잣대인 자연 변동(0.99%)은 남은 개수의 날짜 변화라 목록 교체(날마다 73 ~ 89%)와 다른 양이다. 이 단서는 이유 칸에 그대로 둔다. 실험 대상 선정용 정책(D10 (다), experiment_population)은 이 결정과 별개로 구현 전이다. 〔근거: 결정 24 덧붙임 "남은 약점", (다) 설계안. 측정: M-36 (c)〕
+- 영향: 이 시드는 규칙 묶음 id 해시에 들지 않으므로 공개 묶음 id와 분석가 숫자는 그대로다. 바뀌는 것은 `metric_policy` 표와 화면의 이유 글자뿐이다. 〔근거: 코드: warehouse/dbt_build.py ruleset_parts(evidence_current.csv, policy_family.csv만 읽음)〕
+- 반영 순서: dbt seed로 `metric_policy`만 다시 적재 → `scripts/export_site.py`로 화면 데이터 갱신 → 커밋 뒤 pages 워크플로를 손으로 실행. 〔근거: 코드: scripts/export_site.py 37행, .github/workflows/pages.yml 1행〕
