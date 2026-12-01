@@ -396,3 +396,13 @@
 - 고칠 때 정할 것: 제안을 기준 7일로 묶을지, 연속한 날만 변동으로 셀지는 설계 결정이다. 〔근거: CLAUDE.md 3절 4항〕
 - 해결(2026-12-01, 결정 44): 제안 모델이 기준 7일(`dbt_project.yml` baseline_days)만 읽게 했다. 다시 만든 제안은 n_days 7, 계정당 이벤트 balanced로 HEAD 공개본과 같다. 같은 날짜를 화면 내보내기도 읽는다. 〔근거: 코드: metric_policy_proposal.sql pc CTE, scripts/export_site.py SITE_DAYS. 실행: 내보낸 metric_policy_proposal.csv가 HEAD와 같음〕
 - 다시 생기지 않게: dbt 시험 `proposal_baseline_only`가 n_days가 기준 날 수(7)와 다르면 빌드를 실패시킨다. 〔근거: 코드: warehouse/dbt/tests/proposal_baseline_only.sql. 실행: dbt test PASS 2026-12-01〕
+
+## F-30. 결정 44에서 더한 dbt 시험 proposal_baseline_only가 CI 표본 실행에서 실패했다 [해결] 〔근거: 실행: GitHub Actions ci #14(run 46566191120) 2026-12-01T03:08Z, 커밋 ae59e4a〕
+
+- 태그: `dbt`, `CI`, `시험 설계` 〔근거: 판단〕
+- 증상: "표본 한 줄 실행 (Q3)" 단계의 dbt build에서 `36 of 37 FAIL 4 proposal_baseline_only`, `Got 4 results, configured to fail if != 0`. 나머지 35개는 통과했다. 〔근거: 실행: gh run view --log-failed〕
+- 원인: 시험이 "n_days가 기준 날 수(7)와 같다"를 요구했다. CI 표본은 2024-07-15 12시 하루(3,407행)뿐이라 제안 4줄 모두 n_days 1이다. 로컬 Gold는 7일이 다 있어 통과했다. 〔근거: 코드: warehouse/dbt/tests/proposal_baseline_only.sql `<>`, .github/workflows/ci.yml 32 ~ 34행, scripts/demo.py DAY. 실행: 로컬 dbt test PASS 2026-12-01〕
+- 원인이 자명하지 않았던 이유: 막으려던 성질은 "기준 밖의 날이 섞이지 않는다"(많아지는 쪽)인데, 시험은 "기준 7일이 다 있다"(적어지는 쪽)까지 함께 요구했다. 로컬에서는 두 조건이 같은 결과를 내 구분되지 않았다. 〔근거: 판단. F-29의 증상은 n_days 14〕
+- 처방(2026-12-01, 사용자 "고쳐 줘"): 조건을 `n_days >` 기준 날 수로 바꿨다. 표본 하루(1)는 통과하고, F-29 상태(14)는 실패한다. 〔근거: 코드: warehouse/dbt/tests/proposal_baseline_only.sql. 판단: 위 두 n_days 값〕
+- 확인: CI와 같은 순서(`scripts.demo`, `scripts.demo test`)를 빈 데모 창고에서 돌려 37개 중 통과 36(NO-OP 1), 시험 11개 통과. 로컬 Gold(7일)에서도 PASS. 〔근거: 실행: docker compose run -v /work/warehouse_demo(빈 익명 볼륨) 2026-12-01T03:19Z〕
+- 같이 본 것: 로컬 `warehouse_demo/`를 그대로 두고 돌리면 시드 `ruleset_release`에서 먼저 멈춘다. 데모 창고의 옛 표가 4칸인데 시드 파일은 label, impact가 더해져 6칸이다(결정 39). CI는 매번 빈 창고라 걸리지 않는다. 로컬 데모 창고는 지우지 않고 두었다. 〔근거: 실행: 같은 날 03:16Z "Columns are set as ... 4 columns ... found by the sniffer: 6". CLAUDE.md 3절 6항(지우기 전에 묻는다)〕
