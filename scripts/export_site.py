@@ -254,7 +254,8 @@ def main():
             sql = f"select * from ({sql}) where event_date between date '{SITE_DAYS[0]}' and date '{SITE_DAYS[1]}'"
         elif "window_end" in names:
             sql = f"select * from ({sql}) where window_end is null or window_end between date '{SITE_DAYS[0]}' and date '{SITE_DAYS[1]}'"
-        con.execute(f"copy ({sql}) to '{path.as_posix()}' (format parquet, compression zstd)")
+        # 줄 순서를 모든 칸으로 고정한다. 안 하면 DuckDB 병렬 읽기 때문에 같은 Gold에서도 내보낼 때마다 순서가 바뀌어 git에 변경으로 잡힌다
+        con.execute(f"copy (select * from ({sql}) order by all) to '{path.as_posix()}' (format parquet, compression zstd)")
         # 엑셀 "웹에서", 구글 시트 IMPORTDATA용 정적 CSV (UTF-8, BOM 없음: 기계가 읽는 주소. 사람이 받는 CSV는 화면이 BOM을 붙인다)
         con.execute(f"copy (select * from '{path.as_posix()}') to '{csv_path.as_posix()}' (header, delimiter ',')")
         cols = con.execute(f"describe select * from '{path.as_posix()}'").fetchall()
