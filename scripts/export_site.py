@@ -20,9 +20,11 @@ import subprocess
 from pathlib import Path
 
 import duckdb
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE_DAYS = ("2024-07-15", "2024-07-21")  # 화면이 그리는 날짜 범위 (결정 41)
+# 화면이 그리는 날짜 범위 (결정 41). dbt의 기준 7일과 한 곳에서 정한다 (F-29)
+SITE_DAYS = tuple(yaml.safe_load((ROOT / "warehouse/dbt/dbt_project.yml").read_text(encoding="utf-8"))["vars"]["baseline_days"])
 
 # 파일 이름 -> (한 행의 뜻, SQL). 표 이름은 dbt가 main 스키마에 만든 이름 그대로다.
 EXPORTS = {
@@ -174,7 +176,6 @@ PRODUCT = {
 def descriptions():
     """gold.yml 컬럼 사전 -> {표: {"description": 표 설명, "columns": {컬럼: {description, ko, unit, removed}}}} (결정 38).
     dbt 모델(models), 시드(seeds), 내보내기가 만드는 표(x-site-tables)를 한 파일에서 읽는다."""
-    import yaml
     doc = yaml.safe_load((ROOT / "warehouse/dbt/models/gold/gold.yml").read_text(encoding="utf-8"))
     out = {}
     for m in doc.get("models", []) + doc.get("seeds", []) + doc.get("x-site-tables", []):
@@ -338,7 +339,7 @@ def write_entry(con, out, released, date_min, date_max):
     y, m, d = (int(x) for x in day.split("-"))
     man = lambda v: f"{int(v / 10000 + 0.5)}만"  # noqa: E731
     html = (ROOT / "site/entry.template.html").read_text(encoding="utf-8")
-    for k, v in {"__DATA__": json.dumps(data), "__DEF__": json.dumps(defs), "__NHIT__": f"{n_hit:,}", "__PREC__": f"{prec * 100:.1f}",
+    for k, v in {"__DATA__": json.dumps(data, sort_keys=True), "__DEF__": json.dumps(defs, sort_keys=True), "__NHIT__": f"{n_hit:,}", "__PREC__": f"{prec * 100:.1f}",
                  "__NCTL__": f"{n_ctl:,}", "__CTL__": f"{ctl * 100:.1f}", "{{entry_date_ko}}": f"{y}년 {m}월 {d}일",
                  "{{date_min}}": date_min, "{{date_max}}": date_max, "{{events_min}}": man(ev[0]), "{{events_max}}": man(ev[1]),
                  "{{ruleset_seq}}": str(seq)}.items():

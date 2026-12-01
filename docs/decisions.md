@@ -461,4 +461,12 @@ engine_selection.md E8 A, E9 A.
 - E5의 단서: 정답 `repo_deleted`는 저장소 404라 비공개 전환과 계정 정지도 섞인다. 화면 문구는 "삭제"로 두고 이 단서는 criteria.md에 남긴다. 〔근거: docs/criteria.md 115·127행〕
 - 같이 고친 것: 내보내기의 기간 계산(`span`)이 Gold 전체를 읽어 정기 실행 날짜(~2026-11-29)가 섞이던 것을 `SITE_DAYS`로 좁혔다. 결정 41에서 놓친 줄이다. 〔근거: 코드: scripts/export_site.py span. 조회: Gold policy_compare 2024-07-15 ~ 2026-11-29, 2026-12-01〕
 - 검증: handoff_entry.md 5절의 확인 4가지를 모두 통과했다. 입구는 "보통"이 눌린 채 이벤트 2,497,520건, 스타 상위 100 저장소 67곳 교체. "약하게"를 누르면 100곳 유지. "실험실에서 조회하기"는 lab.html#t-lab. 예전 주소 /#t-sql은 lab.html#t-sql로 넘어가 SQL 탭만 보인다. 콘솔 오류 없음. 〔근거: 실행: 로컬 http.server 8000, 브라우저 2026-12-01〕
-- F-29: 같은 내보내기에서 지표별 정책 제안 표가 2026 날짜까지 섞여 계산된 것을 찾아 기록만 했다. 이번 커밋에 site/data는 넣지 않는다. 〔근거: failure_analysis.md F-29〕
+- F-29: 같은 내보내기에서 지표별 정책 제안 표가 2026 날짜까지 섞여 계산된 것을 찾았다. 결정 44로 고친 뒤 화면 데이터를 다시 내보냈다. 〔근거: failure_analysis.md F-29〕
+
+## 결정 44. 지표별 정책 제안은 기준 7일만으로 계산한다 (선택지 가) [확정] (2026-12-01, F-29) 〔근거: 사용자 2026-12-01 "가. 기준 7일"〕
+- 상황: 정기 실행으로 Gold가 14일(2024-07-15 ~ 21, 2026-11-23 ~ 29)이 되자 제안 모델이 2년 간격을 자연 변동으로 세어, 계정당 이벤트의 제안이 balanced에서 lenient로 바뀌었다. 〔근거: failure_analysis.md F-29〕
+- 선택지와 계산한 제안(계정당 이벤트 / 스타 상위 100): 가 기준 7일 balanced / balanced. 나 연속한 날만 변동 lenient / balanced. 다 최근 7일 lenient / lenient. 라 기간별로 따로(가와 다를 나란히). 〔근거: 실행: 모델 SQL을 선택지별로 바꿔 Gold에서 조회 2026-12-01〕
+- 고른 것: 가. `dbt_project.yml`에 `baseline_days`를 두고 제안 모델과 화면 내보내기(`SITE_DAYS`)가 같은 값을 읽는다. 〔근거: 코드: warehouse/dbt/dbt_project.yml vars, metric_policy_proposal.sql, scripts/export_site.py〕
+- 이유: 결정 41이 2024-07 7일을 숫자의 기준으로 두었고, 결정 42의 확정도 그 7일의 제안을 보고 했다. 최근 날에는 balanced가 더 빼는 몫이 0이라 섞어도 제안이 나아지지 않는다. 〔근거: 결정 41, 42. 측정: M-49. 위 계산의 다(step_balanced 0)〕
+- 잃는 것: 새 날이 쌓여도 제안은 바뀌지 않는다. 정기 실행 몫의 제안이 필요해지면 라(기간 칸)로 간다. `scripts/baseline.py`의 DAYS는 7일을 하나씩 적은 목록이라 따로 남았다. 〔근거: 판단. 코드: scripts/baseline.py DAYS〕
+- 영향: 이 모델은 규칙 묶음 id 해시에 들지 않아 공개 묶음 id는 그대로다. 기준값 비교 329개 중 다름 0개. 〔근거: 코드: warehouse/dbt_build.py VERDICT_MODELS. 실행: scripts.baseline compare 2026-12-01〕

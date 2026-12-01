@@ -176,8 +176,8 @@ footer { padding: 28px 0 56px; font-size: 13px; color: var(--muted); }
 </main>
 <footer><div class="wrap">출처: GH Archive (GitHub 공개 이벤트) · 대상 기간: 2024-07-15~2024-07-21 · 규칙 v4</div></footer>
 <script>
-const DATA = {"none": {"events": 3615363, "accounts": 458858, "mde": 137.4, "top": 100}, "balanced": {"events": 2497520, "accounts": 456231, "mde": 10.7, "top": 33}, "lenient": {"events": 2515755, "accounts": 457879, "mde": 10.6, "top": 100}, "strict": {"events": 2080762, "accounts": 455763, "mde": 4.3, "top": 33}};
-const DEF = {"events": "lenient", "active_accounts": "lenient", "events_per_account": "balanced", "top100_kept": "balanced"};
+const DATA = {"balanced": {"accounts": 456231, "events": 2497520, "mde": 10.7, "top": 33}, "lenient": {"accounts": 457879, "events": 2515755, "mde": 10.6, "top": 100}, "none": {"accounts": 458858, "events": 3615363, "mde": 137.4, "top": 100}, "strict": {"accounts": 455763, "events": 2080762, "mde": 4.3, "top": 33}};
+const DEF = {"active_accounts": "lenient", "events": "lenient", "events_per_account": "balanced", "top100_kept": "balanced"};
 const OPTS = [['none', '제외 안 함', '원본'], ['lenient', '약하게', '스스로 봇이라고 밝힌 계정 제외'], ['balanced', '보통', '집단으로 스타를 누른 계정까지 제외'], ['strict', '강하게', '하루 20시간 이상 활동한 계정까지 제외 (검증 전)']];
 const KO = { none: '빼지 않음', lenient: '약하게', balanced: '보통', strict: '강하게' };
 // 예전 주소(#t-lab 등 탭 주소)로 들어온 사람은 실험실로 넘긴다

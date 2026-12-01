@@ -1,6 +1,6 @@
 {
- "exported_at": "2026-11-22T09:27:21+00:00",
- "git_commit": "76ebf82",
+ "exported_at": "2026-12-01T03:00:22+00:00",
+ "git_commit": "7f5b96d",
  "released_ruleset": "841ebd6f310f",
  "build_ruleset": "841ebd6f310f",
  "with_entities": false,
@@ -25,8 +25,8 @@
   "policy_compare": {
    "grain": "원천 x 날짜 x 지표 x 필터 강도 x 규칙 버전. 지표 값, 원본 대비 변화율, 약하게 대비 추가 변화율, MDE",
    "rows": 966,
-   "bytes": 15053,
-   "csv_bytes": 112681,
+   "bytes": 15038,
+   "csv_bytes": 112676,
    "columns": [
     {
      "name": "source",
@@ -329,8 +329,8 @@
   "metric_policy": {
    "grain": "지표 하나와 그 추천 강도, 이유",
    "rows": 5,
-   "bytes": 1715,
-   "csv_bytes": 1090,
+   "bytes": 1758,
+   "csv_bytes": 1146,
    "columns": [
     {
      "name": "metric",
@@ -354,7 +354,7 @@
      "ko": "이유",
      "unit": "글자",
      "description": "이 강도를 고른 이유예요. 강도 사이 차이를 그 지표의 자연 변동과 비교해요",
-     "example": "규칙 제안 그대로(사람 확인 전, D10 잣대 balanced): balanced와 차이 1.36%가 자연 변동 2.44%보다 작다. strict 13.68%는 채점되지 않은 행동 근거라 보고용 상한"
+     "example": "2026-11-27 사람 확정(규칙 제안과 같음, 잣대 balanced, 결정 42): balanced와 차이 1.36%가 자연 변동 2.44%보다 작다. strict 13.68%는 채점되지 않은 행동 근거라 보고용 상한"
     },
     {
      "name": "measurement",
@@ -369,7 +369,7 @@
   "metric_policy_proposal": {
    "grain": "원천 x 지표. 규칙이 제안한 추천 강도와 자연 변동, 강도별 변화",
    "rows": 4,
-   "bytes": 1259,
+   "bytes": 1261,
    "csv_bytes": 414,
    "columns": [
     {
@@ -386,7 +386,7 @@
      "ko": "지표",
      "unit": "글자",
      "description": "지표 이름이에요. active_accounts(활동 계정 수), events(이벤트 수), events_per_account(계정당 이벤트), top100_kept(star 상위 100 중 거른 뒤에도 100위 안에 남은 저장소 수), repos_flagged(봇으로 판정된 저장소 수)",
-     "example": "top100_kept"
+     "example": "events"
     },
     {
      "name": "natural_var",
@@ -394,7 +394,7 @@
      "ko": "자연 변동",
      "unit": "비율",
      "description": "자연 변동이에요. lenient 값이 날짜 사이에 바뀐 폭(절댓값)의 중앙값이에요",
-     "example": 0.0099
+     "example": 0.0244
     },
     {
      "name": "step_balanced",
@@ -402,7 +402,7 @@
      "ko": "보통의 추가 변화",
      "unit": "비율",
      "description": "balanced가 lenient보다 값을 바꾼 폭(절댓값)의 날짜별 중앙값이에요. 자연 변동보다 크면 balanced를 제안해요",
-     "example": 0.67
+     "example": 0.0136
     },
     {
      "name": "step_strict",
@@ -410,7 +410,7 @@
      "ko": "강하게의 추가 변화",
      "unit": "비율",
      "description": "strict가 balanced보다 값을 바꾼 폭(절댓값)의 날짜별 중앙값이에요. strict가 더 빼는 근거는 채점되지 않아 보고용 상한으로만 봐요",
-     "example": 0.0
+     "example": 0.1368
     },
     {
      "name": "n_days",
@@ -426,14 +426,14 @@
      "ko": "규칙 제안",
      "unit": "글자",
      "description": "규칙이 제안한 강도예요. step_balanced가 natural_var보다 크면 balanced, 아니면 lenient예요. 사람이 보고 metric_policy에 옮겨요",
-     "example": "balanced"
+     "example": "lenient"
     }
    ]
   },
   "daily_action": {
    "grain": "원천 x 날짜 x 이벤트 종류. 강도별 이벤트 수와 계정 수. 그날 그 종류를 낸 계정이 10개 미만이면 싣지 않아요",
    "rows": 105,
-   "bytes": 5074,
+   "bytes": 5189,
    "csv_bytes": 8271,
    "columns": [
     {
@@ -450,7 +450,7 @@
      "ko": "날짜",
      "unit": "날짜",
      "description": "이벤트가 일어난 날(UTC)이에요",
-     "example": "2024-07-19"
+     "example": "2024-07-20"
     },
     {
      "name": "action",
@@ -458,7 +458,7 @@
      "ko": "이벤트 종류",
      "unit": "글자",
      "description": "GitHub 이벤트 종류예요(WatchEvent = star, PushEvent = 코드 올리기 등)",
-     "example": "IssuesEvent"
+     "example": "ReleaseEvent"
     },
     {
      "name": "events_none",
@@ -466,7 +466,7 @@
      "ko": "이벤트 (원본)",
      "unit": "건",
      "description": "거르지 않은 이벤트 수예요",
-     "example": 77243
+     "example": 23160
     },
     {
      "name": "events_lenient",
@@ -474,7 +474,7 @@
      "ko": "이벤트 (약하게)",
      "unit": "건",
      "description": "약하게 거른 뒤 남은 이벤트 수예요",
-     "example": 74052
+     "example": 14878
     },
     {
      "name": "events_balanced",
@@ -482,7 +482,7 @@
      "ko": "이벤트 (보통)",
      "unit": "건",
      "description": "보통으로 거른 뒤 남은 이벤트 수예요",
-     "example": 74052
+     "example": 14878
     },
     {
      "name": "events_strict",
@@ -490,7 +490,7 @@
      "ko": "이벤트 (강하게)",
      "unit": "건",
      "description": "강하게 거른 뒤 남은 이벤트 수예요",
-     "example": 69482
+     "example": 10214
     },
     {
      "name": "accounts_none",
@@ -498,7 +498,7 @@
      "ko": "계정 (원본)",
      "unit": "개",
      "description": "그날 이 종류를 낸 계정 수예요. 10개 미만이면 행을 싣지 않아요",
-     "example": 33661
+     "example": 4858
     },
     {
      "name": "accounts_lenient",
@@ -506,7 +506,7 @@
      "ko": "계정 (약하게)",
      "unit": "개",
      "description": "약하게 거른 뒤 남은 계정 수예요",
-     "example": 33559
+     "example": 4826
     },
     {
      "name": "accounts_balanced",
@@ -514,7 +514,7 @@
      "ko": "계정 (보통)",
      "unit": "개",
      "description": "보통으로 거른 뒤 남은 계정 수예요",
-     "example": 33559
+     "example": 4826
     },
     {
      "name": "accounts_strict",
@@ -522,7 +522,7 @@
      "ko": "계정 (강하게)",
      "unit": "개",
      "description": "강하게 거른 뒤 남은 계정 수예요",
-     "example": 33508
+     "example": 4807
     }
    ]
   },
@@ -546,7 +546,7 @@
      "ko": "날짜",
      "unit": "날짜",
      "description": "이벤트가 일어난 날(UTC)이에요",
-     "example": "2024-07-16"
+     "example": "2024-07-19"
     },
     {
      "name": "treatment",
@@ -554,7 +554,7 @@
      "ko": "필터 강도",
      "unit": "글자",
      "description": "봇 필터 강도예요. none(원본), lenient(약하게), balanced(보통), strict(강하게)",
-     "example": "strict"
+     "example": "lenient"
     },
     {
      "name": "q",
@@ -562,7 +562,7 @@
      "ko": "자르기 백분위",
      "unit": "백분위",
      "description": "자르기 백분위예요(90 ~ 100, 0.5 간격). 100이면 자르지 않아요",
-     "example": 99.0
+     "example": 98.5
     },
     {
      "name": "n",
@@ -570,7 +570,7 @@
      "ko": "계정 수",
      "unit": "개",
      "description": "이 강도에서 남은 계정 수예요",
-     "example": 677876.0
+     "example": 624311.0
     },
     {
      "name": "cap_value",
@@ -578,7 +578,7 @@
      "ko": "자른 값",
      "unit": "건",
      "description": "계정당 이벤트가 이 값을 넘으면 이 값으로 낮춰요. q가 100이면 NULL이에요",
-     "example": 37
+     "example": 32
     },
     {
      "name": "mean",
@@ -586,7 +586,7 @@
      "ko": "평균",
      "unit": "건",
      "description": "자른 뒤 계정당 이벤트 평균이에요",
-     "example": 4.2002
+     "example": 4.1518
     },
     {
      "name": "variance",
@@ -594,14 +594,14 @@
      "ko": "분산",
      "unit": "건²",
      "description": "자른 뒤 계정당 이벤트 표본 분산이에요",
-     "example": 34.7806
+     "example": 31.9717
     }
    ]
   },
   "evaluation": {
    "grain": "근거 x 버전 x 정답 출처 x 판정 구간(전체는 비어 있음). 정밀도와 대조군 양성률",
    "rows": 32,
-   "bytes": 3330,
+   "bytes": 3346,
    "csv_bytes": 2508,
    "columns": [
     {
@@ -610,7 +610,7 @@
      "ko": "근거",
      "unit": "글자",
      "description": "채점한 근거 이름이에요. fake_star_repo는 저활동 + (lockstep_ratio 또는 burst_5m)를 합친 조합 판정이에요",
-     "example": "low_activity"
+     "example": "burst_5m"
     },
     {
      "name": "rule_version",
@@ -642,7 +642,7 @@
      "ko": "걸린 수",
      "unit": "개",
      "description": "이 근거에 걸린 대상 수예요. 정답 확인 여부와 상관없어요",
-     "example": 99217
+     "example": 94840
     },
     {
      "name": "n_hit_with_truth",
@@ -650,7 +650,7 @@
      "ko": "정답 확인한 걸린 수",
      "unit": "개",
      "description": "걸린 대상 중 정답을 확인한 수예요. 정밀도의 분모예요",
-     "example": 817
+     "example": 373
     },
     {
      "name": "n_hit_positive",
@@ -658,7 +658,7 @@
      "ko": "정답도 봇",
      "unit": "개",
      "description": "정답을 확인한 걸린 대상 중 정답도 봇(삭제됨)인 수예요. 정밀도의 분자예요",
-     "example": 397
+     "example": 346
     },
     {
      "name": "precision",
@@ -666,7 +666,7 @@
      "ko": "정밀도",
      "unit": "비율",
      "description": "정밀도예요. n_hit_positive ÷ n_hit_with_truth, 소수 넷째 자리 반올림. 분모가 0이면 NULL이에요",
-     "example": 0.4859
+     "example": 0.9276
     },
     {
      "name": "n_control_with_truth",
@@ -674,7 +674,7 @@
      "ko": "대조군 수",
      "unit": "개",
      "description": "이 근거에 안 걸렸는데 정답을 확인한 대상 수예요(대조군)",
-     "example": 21
+     "example": 465
     },
     {
      "name": "n_control_positive",
@@ -682,7 +682,7 @@
      "ko": "대조군 중 봇",
      "unit": "개",
      "description": "대조군 중 정답이 봇(삭제됨)인 수예요",
-     "example": 14
+     "example": 65
     },
     {
      "name": "control_positive_rate",
@@ -690,7 +690,7 @@
      "ko": "대조군 양성률",
      "unit": "비율",
      "description": "대조군 양성률이에요. n_control_positive ÷ n_control_with_truth. 정밀도가 이 값보다 충분히 높아야 근거가 뜻이 있어요",
-     "example": 0.6667
+     "example": 0.1398
     }
    ]
   }

@@ -10,6 +10,8 @@ with pc as (
   select * from {{ ref('policy_compare') }}
   where source is not null and kind in ('count', 'mean', 'ratio')
     and ruleset_id = (select ruleset_id from {{ ref('ruleset_release') }} order by seq desc limit 1)
+    -- 기준 7일만 (결정 41, F-29). 매일 받는 최신 날까지 읽으면 2024-07-21 -> 2026-11-23의 2년 간격을 자연 변동으로 센다
+    and event_date between date '{{ var("baseline_days")[0] }}' and date '{{ var("baseline_days")[1] }}'
 ),
 day_change as (  -- lenient 값의 날짜 사이 변화
   select source, metric, abs(value / nullif(lag(value) over (partition by source, metric order by event_date), 0) - 1) as x

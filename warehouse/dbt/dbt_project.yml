@@ -2,6 +2,9 @@
 name: bot_gold
 version: "1.0.0"
 profile: bot
+vars:
+  # 숫자의 기준 7일 (결정 41, F-29). 여러 날을 모아 계산하는 모델(metric_policy_proposal)과 화면 내보내기(scripts/export_site.py)가 읽는다
+  baseline_days: ["2024-07-15", "2024-07-21"]
 seed-paths: [seeds]
 test-paths: [tests]
 models:
