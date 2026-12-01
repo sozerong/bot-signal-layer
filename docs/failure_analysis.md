@@ -385,3 +385,12 @@
 - 원인이 자명하지 않았던 이유: 같은 설정의 끔 실행이 앞에서 한 번 성공했고, failcnt가 0이라 상한에 걸린 기록처럼 보이지 않는다. 같은 날 features_account 실험(g2_facc)도 최대 사용량이 상한에 닿았는데 끝까지 갔다(페이지 캐시는 상한 근처에서 회수된다). 〔근거: M-48 덧붙임 표 2행. 실행: spark_runs.txt g2_facc 줄〕
 - 처방: 없음(오류는 기록만 하고 고치지 않는다). 남은 실행 4번으로 비교했다. 〔근거: 사용자 메모 "오류는 기록만". M-48 덧붙임〕
 - 다시 할 때: 앱 하나에서 실행 횟수를 줄이거나(데움, 켬, 끔), 끔을 따로 새 앱으로 돌리고, `--rm` 없이 OOMKilled를 확인한다. 〔근거: 판단〕
+
+## F-29. 정기 실행 날짜가 쌓이자 지표별 정책 제안(metric_policy_proposal)이 2024 7일과 2026 7일을 섞어 계산했다 [기록만] 〔근거: 실행: export_site 2026-12-01, site/data/csv/metric_policy_proposal.csv를 HEAD와 비교〕
+
+- 태그: `dbt`, `날짜 범위` 〔근거: 판단〕
+- 증상: 입구 작업(결정 43)으로 화면 데이터를 다시 내보냈더니 제안 표의 n_days가 7에서 14로, 계정당 이벤트(events_per_account)의 제안이 balanced에서 lenient로 바뀌었다. 자연 변동이 0.0062에서 0.0235로 커졌다. 〔근거: 실행: HEAD 대비 4줄 모두 다름(n_days 7 → 14)〕
+- 원인: `metric_policy_proposal.sql`은 날짜 칸이 없는 요약 표라 결정 41의 화면 날짜 거르기(event_date, window_end)에 걸리지 않는다. 모델 안에서도 날짜를 거르지 않아 Gold의 모든 날(2024-07-15 ~ 21, 2026-11-23 ~ 29)을 읽고, 2024-07-21에서 2026-11-23으로 넘어가는 변화(원천 붕괴, M-49)까지 "날짜 사이 자연 변동"으로 센다. 〔근거: 코드: warehouse/dbt/models/gold/metric_policy_proposal.sql pc, day_change CTE. 조회: Gold policy_compare 2024-07-15 ~ 2026-11-29〕
+- 원인이 자명하지 않았던 이유: 결정 41 때 기준값 비교(329개 다름 0)는 이 표를 보지 않았고, 화면 내보내기는 날짜 칸이 있는 표만 걸렀다. 확정 정책(metric_policy 시드)은 그대로라 분석가 숫자는 바뀌지 않는다. 〔근거: 코드: scripts/baseline.py 대상 표, scripts/export_site.py 날짜 거르기. 결정 42〕
+- 처방: 없음(기록만). 이번 내보내기 결과 `site/data/`는 HEAD로 되돌려 공개 묶음에 섞이지 않게 했다. 입구(site/index.html)는 이 표를 읽지 않고, 입구 숫자는 HEAD의 공개 값과 같다. 〔근거: 실행: git checkout -- site/data. 코드: scripts/export_site.py write_entry〕
+- 고칠 때 정할 것: 제안을 기준 7일로 묶을지, 연속한 날만 변동으로 셀지는 설계 결정이다. 〔근거: CLAUDE.md 3절 4항〕

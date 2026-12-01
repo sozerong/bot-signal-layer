@@ -1,6 +1,6 @@
 """Gold(DuckDB)에서 화면용 Parquet 묶음을 뽑는다 (docs/site_design.md 3절).
 
-GitHub Pages 화면(site/index.html)은 브라우저 안의 DuckDB-Wasm으로 이 파일들을 읽는다.
+GitHub Pages 실험실 화면(site/lab.html)은 브라우저 안의 DuckDB-Wasm으로 이 파일들을 읽는다.
 분석가가 레포나 Docker 없이 요구사항을 SQL로 시험해 볼 수 있게, 계정 단위 원본 대신 작게 줄인 표만 내보낸다
 (GitHub Pages 사이트 1GB, 파일 100MB 한도 안. 실제 크기는 meta.json에 남긴다).
 
@@ -15,6 +15,7 @@ GitHub Pages 화면(site/index.html)은 브라우저 안의 DuckDB-Wasm으로 �
 import argparse
 import datetime as dt
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -273,7 +274,9 @@ def main():
     if bad := removed_columns({k: v for k, v in prev_tables.items() if k not in ENTITY_TABLES}, public, desc):
         raise SystemExit(f"직전 공개에 있던 컬럼이 빠졌다: {bad}. 변경 정책 3번: 지우지 말고 더한다. 꼭 지우면 gold.yml 그 컬럼 meta에 removed: 사유를 적는다")
 
-    span = con.execute("select min(event_date), max(event_date) from main.policy_compare where source = 'gh'").fetchone()
+    # 화면이 그리는 7일만 (결정 41, 43). Gold 전체를 읽으면 정기 실행 날짜가 섞인다
+    span = con.execute("select min(event_date), max(event_date) from main.policy_compare where source = 'gh' "
+                       f"and event_date between date '{SITE_DAYS[0]}' and date '{SITE_DAYS[1]}'").fetchone()
     rel = con.execute("select label, released_on, impact from main.ruleset_release order by seq desc limit 1").fetchone()
     product = {**PRODUCT, "refresh": PRODUCT["refresh"].format(start=span[0], end=span[1]),
                "released_label": rel[0], "released_on": str(rel[1]), "released_impact": rel[2]}
@@ -296,6 +299,54 @@ def main():
     print(f"합계 {total:,}바이트 -> {out}")
     # GitHub Pages: 파일 하나 100MB, 사이트 1GB (docs/site_design.md 1절)
     assert all(max(t["bytes"], t["csv_bytes"]) < 100 * 1024 * 1024 for t in tables.values()), "100MB 넘는 파일이 있다"
+    if out.resolve() == (ROOT / "site/data").resolve():  # 공개 묶음일 때만 입구를 다시 쓴다
+        write_entry(con, out, released, str(span[0]), str(span[1]))
+
+
+ENTRY_DEF = {"events": "lenient", "active_accounts": "lenient", "top100_kept": "balanced", "events_per_account": "balanced"}
+
+
+def write_entry(con, out, released, date_min, date_max):
+    """site/entry.template.html의 자리를 방금 내보낸 Parquet 값으로 채워 site/index.html을 쓴다 (결정 43, docs/handoff_entry.md 4.2).
+
+    실험실과 같은 파일을 읽으므로 입구 숫자와 실험실 숫자가 어긋나지 않는다. 날짜는 기준 7일의 마지막 날(E3).
+    """
+    day = date_max
+    pc = (out / "policy_compare.parquet").as_posix()
+    rows = con.execute(f"select treatment, metric, value, rel_mde from '{pc}' where event_date = date '{day}' "
+                       f"and ruleset_id = ? and treatment in ('none', 'lenient', 'balanced', 'strict') "
+                       "and metric in ('events', 'active_accounts', 'top100_kept', 'events_per_account')", [released]).fetchall()
+    data = {}
+    for t, m, v, mde in rows:
+        d = data.setdefault(t, {})
+        if m == "events_per_account":
+            d["mde"] = round(mde * 100, 1)  # 실험실 pf와 같이 소수 1자리
+        else:
+            d[{"events": "events", "active_accounts": "accounts", "top100_kept": "top"}[m]] = int(v)
+    if len(data) != 4 or any(len(d) != 4 for d in data.values()):
+        raise SystemExit(f"입구 값이 비었다: {day} {released} {data}")
+    defs = dict(con.execute(f"select metric, default_policy from '{(out / 'metric_policy.parquet').as_posix()}' "
+                            f"where metric in {tuple(ENTRY_DEF)}").fetchall())
+    if defs != ENTRY_DEF:  # 틀의 권장 기준 문구("이벤트 수, 활동 계정 수 약하게" 등)는 글로 적혀 있다
+        raise SystemExit(f"지표별 기본 정책 {defs}이 입구 문구 {ENTRY_DEF}와 다르다. site/entry.template.html 문구를 고친다")
+    n_hit, prec, n_ctl, ctl = con.execute(
+        "select n_hit, precision, n_control_with_truth, control_positive_rate from "
+        f"'{(out / 'evaluation.parquet').as_posix()}' where evidence_id = 'fake_star_repo' and window_end is null").fetchone()
+    ev = con.execute(f"select min(value), max(value) from '{pc}' where metric = 'events' and treatment = 'none' and ruleset_id = ?",
+                     [released]).fetchone()
+    seq = con.execute(f"select max(seq) from '{(out / 'ruleset_release.parquet').as_posix()}'").fetchone()[0]
+    y, m, d = (int(x) for x in day.split("-"))
+    man = lambda v: f"{int(v / 10000 + 0.5)}만"  # noqa: E731
+    html = (ROOT / "site/entry.template.html").read_text(encoding="utf-8")
+    for k, v in {"__DATA__": json.dumps(data), "__DEF__": json.dumps(defs), "__NHIT__": f"{n_hit:,}", "__PREC__": f"{prec * 100:.1f}",
+                 "__NCTL__": f"{n_ctl:,}", "__CTL__": f"{ctl * 100:.1f}", "{{entry_date_ko}}": f"{y}년 {m}월 {d}일",
+                 "{{date_min}}": date_min, "{{date_max}}": date_max, "{{events_min}}": man(ev[0]), "{{events_max}}": man(ev[1]),
+                 "{{ruleset_seq}}": str(seq)}.items():
+        html = html.replace(k, v)
+    if left := sorted(set(re.findall(r"\{\{\w+\}\}|__[A-Z]+__", html))):
+        raise SystemExit(f"입구에 빈 자리가 남았다: {left}")
+    (ROOT / "site/index.html").write_text(html, encoding="utf-8")
+    print(f"입구: site/index.html ({day}, 규칙 v{seq})")
 
 
 if __name__ == "__main__":

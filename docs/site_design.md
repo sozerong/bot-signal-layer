@@ -52,7 +52,7 @@
 
 | 후보 | 방식 | 장점 | 약점 | 근거 |
 |---|---|---|---|---|
-| A. 손으로 쓴 HTML 한 장 + DuckDB-Wasm (채택) | `site/index.html` 하나가 Parquet을 읽는다 | 빌드 단계와 패키지가 없다. SQL 편집기와 요구사항 카드를 마음대로 만든다 | 화면이 늘면 손이 많이 간다. 차트는 직접 그린다 | 〔근거: 코드: site/index.html. 문서: [DuckDB-Wasm](https://duckdb.org/docs/1.4/clients/wasm/overview)〕 |
+| A. 손으로 쓴 HTML 한 장 + DuckDB-Wasm (채택) | `site/lab.html`(2026-12-01 전에는 `site/index.html`) 하나가 Parquet을 읽는다 | 빌드 단계와 패키지가 없다. SQL 편집기와 요구사항 카드를 마음대로 만든다 | 화면이 늘면 손이 많이 간다. 차트는 직접 그린다 | 〔근거: 코드: site/index.html. 문서: [DuckDB-Wasm](https://duckdb.org/docs/1.4/clients/wasm/overview)〕 |
 | B. Evidence | SQL + Markdown으로 페이지를 쓰고, 정적 사이트로 빌드해 브라우저의 DuckDB-Wasm이 Parquet을 읽는다 | 차트, 표, 필터 부품이 있다. GitHub Pages 배포 안내가 있다 | Node 빌드가 붙는다. 자유 SQL 편집기는 기본 부품이 아니다 | 〔근거: 문서: [Evidence 저장소](https://github.com/evidence-dev/evidence), [ClickHouse 블로그](https://clickhouse.com/fr/blog/evidence-bluesky-dashboard) "queries the pre-generated Parquet files using DuckDB WASM"〕 |
 | C. Observable Framework | 빌드 때 data loader가 스냅샷을 만들고, 페이지에서 DuckDB SQL을 쓴다 | data loader가 export_site.py 자리를 그대로 대신한다. Mosaic 예시가 있다 | 빌드 때 Gold가 있어야 해서 CI에서 못 돈다(Gold는 로컬 2.2GB) | 〔근거: 문서: [data loaders](https://observablehq.com/framework/data-loaders), [SQL](https://observablehq.com/framework/sql), [Mosaic 예시](https://idl.uw.edu/mosaic-framework-example). 측정: gold.duckdb 2.2GB〕 |
 | D. marimo html-wasm | Python 노트북을 WebAssembly HTML로 내보낸다 | 분석가가 Python으로 이어 쓸 수 있다 | 브라우저에서 Python 런타임을 내려받아 첫 화면이 무겁다 | 〔근거: 문서: [marimo GitHub Pages](https://docs.marimo.io/guides/publishing/github_pages). 판단: 런타임 크기는 확인 필요〕 |
@@ -170,3 +170,4 @@
 - 머리 문구: "규칙 버전 841ebd6f310f 기준" → "규칙 v4 (2026-11-22 공개) 기준"과 작은 해시. 규칙 버전 탭 공개 표는 버전, 공개일, 숫자 영향, 접힌 공개 기록으로 바꿨다. 〔근거: 코드: index.html about, ruleset(). 결정 39〕
 - 규칙 버전 탭: "바뀌지 않은 조합도 보기" 체크박스를 더했다. 기본은 바뀐 16조합만. "바뀐 날 수"는 700%가 아니라 7로 보인다. 〔근거: F-25. M-44〕
 - 데이터 사전 컬럼 표: 컬럼, 한글 이름, 단위, 타입, 설명, 예시값. 백분율 표시는 단위가 "비율"인 컬럼을 따른다. 그래서 날짜별 상태의 봇 비율(약하게, 강하게)과 지표별 추천 제안의 자연 변동, 추가 변화가 이제 %로 보인다. 〔근거: 코드: index.html unitPct. F-25 남은 것〕
+- 입구 화면(결정 43, 2026-12-01): 실험실을 `site/lab.html`로 옮기고 `site/index.html`에 입구를 두었다. 입구는 `site/entry.template.html`의 자리를 `scripts/export_site.py`가 공개 Parquet 값으로 채워 쓴다(손으로 고치지 않는다). 예전 탭 주소(`#t-...`)는 실험실로 넘기고, 실험실 위에 "처음 화면" 링크를 두었다. 이 문서의 다른 줄에서 코드 근거로 든 `index.html`은 2026-12-01부터 `lab.html`이다. 〔근거: 코드: site/entry.template.html, scripts/export_site.py write_entry, site/lab.html header. docs/handoff_entry.md〕

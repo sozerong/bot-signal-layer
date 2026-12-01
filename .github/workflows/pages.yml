@@ -31,6 +31,9 @@ jobs:
           done
           python3 -c "import json,sys; m=json.load(open('site/data/meta.json')); sys.exit('with_entities=true' if m.get('with_entities') else 0)"
           test ! -e site/data_local || { echo "site/data_local은 올리지 않는다"; exit 1; }
+          # 입구(index.html)와 실험실(lab.html)이 둘 다 있고, 입구에 채우지 않은 자리가 없어야 한다 (결정 43)
+          for f in site/index.html site/lab.html; do test -f "$f" || { echo "$f 없음"; exit 1; }; done
+          ! grep -nE '\{\{[a-z_]+\}\}|__[A-Z]+__' site/index.html || { echo "입구에 빈 자리: scripts/export_site.py를 다시 돌려 커밋"; exit 1; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

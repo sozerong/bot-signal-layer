@@ -452,3 +452,13 @@ engine_selection.md E8 A, E9 A.
 - 남긴 단서: star 상위 100의 잣대인 자연 변동(0.99%)은 남은 개수의 날짜 변화라 목록 교체(날마다 73 ~ 89%)와 다른 양이다. 이 단서는 이유 칸에 그대로 둔다. 실험 대상 선정용 정책(D10 (다), experiment_population)은 이 결정과 별개로 구현 전이다. 〔근거: 결정 24 덧붙임 "남은 약점", (다) 설계안. 측정: M-36 (c)〕
 - 영향: 이 시드는 규칙 묶음 id 해시에 들지 않으므로 공개 묶음 id와 분석가 숫자는 그대로다. 바뀌는 것은 `metric_policy` 표와 화면의 이유 글자뿐이다. 〔근거: 코드: warehouse/dbt_build.py ruleset_parts(evidence_current.csv, policy_family.csv만 읽음)〕
 - 반영 순서: dbt seed로 `metric_policy`만 다시 적재 → `scripts/export_site.py`로 화면 데이터 갱신 → 커밋 뒤 pages 워크플로를 손으로 실행. 〔근거: 코드: scripts/export_site.py 37행, .github/workflows/pages.yml 1행〕
+
+## 결정 43. 실험실 앞에 입구 화면을 두고 실험실은 lab.html로 옮긴다 [확정] (2026-12-01, docs/handoff_entry.md)
+- 상황: 첫 화면이 운영 정보와 탭 8개로 시작해 처음 온 사람이 무엇을 하는 곳인지 알기 어렵다. 〔근거: 측정: 첫 화면 931자, 누를 곳 17곳〕
+- 선택지: 가) 입구를 index.html로, 실험실은 lab.html. 나) 실험실은 그대로, 입구는 start.html. 〔근거: handoff_entry.md 2절〕
+- 결정: 가. 이력서 밖에서 온 사람도 입구를 먼저 본다. 〔근거: 사용자 2026-12-01 "가로 가자"〕
+- 함께 정한 것: E1 합니다체, E2 입구만 "검증", E3 기준 7일의 마지막 날(2024-07-21), E4 처음에 "보통", E5 막대 이름 "삭제된 비율" 그대로. 모두 틀의 값이다. 〔근거: 사용자 2026-12-01 "틀 값대로"〕
+- E5의 단서: 정답 `repo_deleted`는 저장소 404라 비공개 전환과 계정 정지도 섞인다. 화면 문구는 "삭제"로 두고 이 단서는 criteria.md에 남긴다. 〔근거: docs/criteria.md 115·127행〕
+- 같이 고친 것: 내보내기의 기간 계산(`span`)이 Gold 전체를 읽어 정기 실행 날짜(~2026-11-29)가 섞이던 것을 `SITE_DAYS`로 좁혔다. 결정 41에서 놓친 줄이다. 〔근거: 코드: scripts/export_site.py span. 조회: Gold policy_compare 2024-07-15 ~ 2026-11-29, 2026-12-01〕
+- 검증: handoff_entry.md 5절의 확인 4가지를 모두 통과했다. 입구는 "보통"이 눌린 채 이벤트 2,497,520건, 스타 상위 100 저장소 67곳 교체. "약하게"를 누르면 100곳 유지. "실험실에서 조회하기"는 lab.html#t-lab. 예전 주소 /#t-sql은 lab.html#t-sql로 넘어가 SQL 탭만 보인다. 콘솔 오류 없음. 〔근거: 실행: 로컬 http.server 8000, 브라우저 2026-12-01〕
+- F-29: 같은 내보내기에서 지표별 정책 제안 표가 2026 날짜까지 섞여 계산된 것을 찾아 기록만 했다. 이번 커밋에 site/data는 넣지 않는다. 〔근거: failure_analysis.md F-29〕
