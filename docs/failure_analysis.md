@@ -405,4 +405,14 @@
 - 원인이 자명하지 않았던 이유: 막으려던 성질은 "기준 밖의 날이 섞이지 않는다"(많아지는 쪽)인데, 시험은 "기준 7일이 다 있다"(적어지는 쪽)까지 함께 요구했다. 로컬에서는 두 조건이 같은 결과를 내 구분되지 않았다. 〔근거: 판단. F-29의 증상은 n_days 14〕
 - 처방(2026-12-01, 사용자 "고쳐 줘"): 조건을 `n_days >` 기준 날 수로 바꿨다. 표본 하루(1)는 통과하고, F-29 상태(14)는 실패한다. 〔근거: 코드: warehouse/dbt/tests/proposal_baseline_only.sql. 판단: 위 두 n_days 값〕
 - 확인: CI와 같은 순서(`scripts.demo`, `scripts.demo test`)를 빈 데모 창고에서 돌려 37개 중 통과 36(NO-OP 1), 시험 11개 통과. 로컬 Gold(7일)에서도 PASS. 〔근거: 실행: docker compose run -v /work/warehouse_demo(빈 익명 볼륨) 2026-12-01T03:19Z〕
-- 같이 본 것: 로컬 `warehouse_demo/`를 그대로 두고 돌리면 시드 `ruleset_release`에서 먼저 멈춘다. 데모 창고의 옛 표가 4칸인데 시드 파일은 label, impact가 더해져 6칸이다(결정 39). CI는 매번 빈 창고라 걸리지 않는다. 로컬 데모 창고는 지우지 않고 두었다. 〔근거: 실행: 같은 날 03:16Z "Columns are set as ... 4 columns ... found by the sniffer: 6". CLAUDE.md 3절 6항(지우기 전에 묻는다)〕
+- 같이 본 것: 로컬 `warehouse_demo/`를 그대로 두고 돌리면 시드 `ruleset_release`에서 먼저 멈춘다. 데모 창고의 옛 표가 4칸인데 시드 파일은 label, impact가 더해져 6칸이다(결정 39). CI는 매번 빈 창고라 걸리지 않는다. 로컬 데모 창고(11MB, git 밖)는 사용자 허락을 받아 지웠다. 다음 데모 실행 때 새로 만들어진다. 〔근거: 실행: 같은 날 03:16Z "Columns are set as ... 4 columns ... found by the sniffer: 6". 사용자 2026-12-01 "warehouse_demo 지워도 돼"〕
+
+## F-31. pages 첫 실행이 "github-pages 산출물 0개"로 실패했고, 같은 실행 다시 돌리기는 "산출물 2개"로 실패했다 [해결] 〔근거: 실행: GitHub Actions pages run 46568894831 시도 1·2, 2026-12-01T03:29 ~ 03:30Z〕
+
+- 태그: `GitHub Pages`, `Actions` 〔근거: 판단〕
+- 증상 1: upload-pages-artifact가 "successfully uploaded ... Artifact ID 15448524251"(122,094바이트)을 찍고 0.8초 뒤 deploy-pages가 `Found 0 artifact(s)`, `No artifacts named "github-pages" were found`로 끝났다. 〔근거: 실행: gh run view --log 03:29:47.35Z, 03:29:48.10Z〕
+- 증상 2: 실패한 작업만 다시 돌리자(gh run rerun --failed) 같은 실행에 산출물이 하나 더 올라가 `Multiple artifacts named "github-pages" ... Artifact count is 2`로 끝났다. 〔근거: 실행: 시도 2 로그 03:30:34Z〕
+- 원인 추정: 올리기 직후 산출물 목록 조회에 아직 보이지 않았다(조회 지연). 같은 시각 githubstatus.com은 Actions, Pages, API 모두 정상이었다. 〔근거: 판단. 실행: githubstatus.com summary API 2026-12-01T03:31Z. 확인 필요: 재현되면 같은 간격인지 본다〕
+- 원인이 자명하지 않았던 이유: 올리기 단계는 성공으로 끝났고, 에러 문구가 GitHub 장애를 의심하라고 하지만 상태 페이지는 정상이었다. 〔근거: 위 두 로그〕
+- 처방: 같은 실행을 다시 돌리지 않고 워크플로를 새로 실행했다(run 46569126352). `Found 1 artifact(s)`, `Reported success!`. 〔근거: 실행: 03:31:27Z, 03:31:33Z〕
+- 다음에 또 나면: "Re-run failed jobs"가 아니라 Run workflow로 새로 띄운다. 〔근거: 증상 2〕
